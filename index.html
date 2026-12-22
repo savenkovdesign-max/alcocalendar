@@ -46,6 +46,7 @@ h2{font-size:20px;line-height:25px;font-weight:600;margin:26px 4px 2px}
 .dk{display:block;width:30px;height:30px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.900;stroke-linecap:round;stroke-linejoin:round}
 .liq{fill:none}.yes .dk{stroke:var(--wine)}.yes .liq{fill:var(--wine)}.no .dk{stroke:var(--dry)}
 nav{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px 4px}nav h1{white-space:nowrap;font-size:clamp(26px,8vw,33px)}
+#run{display:flex;align-items:center;gap:12px;margin:0 4px 12px}#run b{font-size:50px;line-height:48px;font-weight:700;color:var(--dry)}#run span{font-weight:700;line-height:1.25}#run small{display:block;font-size:15px;font-weight:400;color:var(--soft)}
 .arr{display:flex;border-radius:22px;flex:none}.arr button{width:44px;height:44px;display:grid;place-items:center}.arr :disabled{opacity:.28;cursor:default}
 .card,.chart,#last{background:var(--card);border-radius:26px;box-shadow:0 0 0 .5px var(--line)}
 #cal .card{padding:12px 6px 6px;background:light-dark(#ffffffd9,#ffffff12);box-shadow:0 0 0 .5px var(--line),inset 0 1px 1px light-dark(#fff0,#ffffff2e);--mute:light-dark(#a9a9b3,#ffffff80);--off:light-dark(#d6d6dd,#ffffff38);--soft:light-dark(#62626a,#c4c4cc)}
@@ -88,7 +89,7 @@ dialog .big{min-height:50px;font-size:17px;margin-top:8px}#keep{background:var(-
 <section id="ask"><div class="mid"><div class="hero yes"><svg class="dk" viewBox="0 0 32 32" aria-hidden="true"><path class="liq" stroke="none" d="M8.500 8.500h15L16 17z"/><use href="#glass"/></svg></div><p class="date" id="d1"></p><h1 id="q" tabindex="-1"></h1><p id="was" hidden></p><button class="big fill" id="yes">Да</button><button class="big" id="no">Нет</button></div><button class="quiet" id="toCal">Открыть календарь</button></section>
 <section id="what" hidden><p class="date" id="d2"></p><h1 tabindex="-1">Что пили?</h1><div id="list" role="group" aria-label="Напитки, можно выбрать несколько"></div><button class="big fill" id="done">Готово</button><button class="quiet" id="back">Назад</button></section>
 <section id="cal" hidden><div class="top"><nav><h1 id="mon" tabindex="-1"></h1><div class="arr"><button id="prev" aria-label="Предыдущий месяц"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.500"><path d="M14 4 7 11l7 7"/></svg></button><button id="next" aria-label="Следующий месяц"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.500"><path d="m8 4 7 7-7 7"/></svg></button></div></nav>
-</div>
+<p id="run" hidden></p></div>
 <div class="card"><div class="g" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class="g" id="feed"></div><div id="day" hidden aria-live="polite"><p><span id="dd"></span><b id="dw"></b></p><button id="edit"></button></div></div>
 <p id="err" role="alert" hidden>Не удалось сохранить отметки на этом устройстве.</p><div class="tabs"><button aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2.500v4M16 2.500v4"/></svg>Календарь</button><button id="toStats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Статистика</button></div></section>
 <section id="stats" hidden><h1 tabindex="-1">Статистика</h1><div id="per" role="group" aria-label="Период"><button data-p="w">Неделя</button><button data-p="m">Месяц</button><button data-p="y">Год</button><button data-p="a">Всё время</button></div>
@@ -116,7 +117,7 @@ function show(s,focus=true){scr=document.body.dataset.s=s;for(const x of['ask','
 const kind=e=>e?(e.length?'yes':'no'):'';
 function feed(){const t=now(),y=view.getFullYear(),m=view.getMonth(),len=new Date(y,m+1,0).getDate();$('mon').textContent=M[m]+' '+y;$('next').disabled=t.startsWith(y+'-'+p2(m+1));
 let h='';for(let i=1;i<=len;i++){const q=key(new Date(y,m,i)),e=days[q];h+=`<button data-d="${q}" class="${kind(e)} ${q==t?'now':''} ${q==shown?'sel':''}" ${q>t?'disabled':''} ${i==1?`style="grid-column:${(view.getDay()+6)%7+1}"`:''} aria-label="${i} ${MG[m]}, ${q==t?'сегодня, ':''}${e?(e.length?'пили: '+e.join(', '):'не пили'):'не отмечено'}"><span class="c">${i}${GLASS}</span></button>`}
-$('feed').innerHTML=h;$('day').hidden=!shown}
+$('feed').innerHTML=h;$('day').hidden=!shown;run()}
 function set(v){days[cur]=v;try{localStorage.setItem(KEY,JSON.stringify(days))}catch(e){$('err').hidden=false}shown=cur;month(cur);show('cal');uncover()}
 function draw(){
 const t=now(),v=days[cur];
@@ -125,6 +126,11 @@ for(const b of $('list').children)b.setAttribute('aria-pressed',sel.includes(b.t
 feed();
 $('dd').textContent=human(cur);$('dw').textContent=v?(v.length?v.join(', '):'Не пили'):'Не отмечено';$('edit').textContent=v?'Изменить':'Отметить';$('was').hidden=!v;$('was').textContent=v?'Сейчас отмечено: '+(v.length?v.join(', '):'не пили'):'';$('toCal').textContent=cur==t&&!v?'Открыть календарь':'Закрыть без изменений';if(scr=='stats')stats()}
 const pl=(n,a,b,c)=>n%10==1&&n%100!=11?a:n%10>1&&n%10<5&&(n%100<10||n%100>20)?b:c,dn=n=>n+' '+pl(n,'день','дня','дней');
+// серия: дни подряд с отметкой «не пили». Неотмеченный прошедший день её прерывает, неотмеченный сегодняшний нет
+function run(){const t=now(),dry=q=>days[q]?.length===0,near=(q,n)=>{const d=parse(q);return key(new Date(d.getFullYear(),d.getMonth(),d.getDate()+n))};
+let best=0,n=0,last='';for(const q of Object.keys(days).filter(q=>q<=t&&dry(q)).sort()){n=last&&near(last,1)==q?n+1:1;last=q;best=Math.max(best,n)}
+const c=last==t||(!days[t]&&last==near(t,-1))?n:0;
+$('run').hidden=!best;$('run').innerHTML=`<b>${c}</b><span>${pl(c,'день','дня','дней')} без алкоголя<small>${c==best&&c>1?'это личный рекорд':'личный рекорд: '+dn(best)}</small></span>`}
 const cols=(id,L)=>{const mx=Math.max(1,...L.map(x=>x[1]));$(id).innerHTML=L.map(([n,c,full])=>`<li aria-label="${full}: ${dn(c)}">${c?`<b>${c}</b><i style="height:${c/mx*105}px"></i>`:''}<span>${n}</span></li>`).join('')};
 function stats(){
 const t=now(),d0=parse(at),mo=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-(d0.getDay()+6)%7),su=new Date(mo.getFullYear(),mo.getMonth(),mo.getDate()+6),[from,to]={w:[key(mo),key(su)],m:[at.slice(0,7)+'-01',at.slice(0,7)+'-31'],y:[at.slice(0,4)+'-01-01',at.slice(0,4)+'-12-31'],a:['',t]}[per],fresh=to>=t,all=Object.keys(days).filter(q=>q>=from&&q<=to&&q<=t).sort(),dr=all.filter(q=>days[q].length),n=dr.length,no=all.length-n;
@@ -167,7 +173,7 @@ const start=()=>{cur=opened=at=now();sel=[];shown=null;month(cur);show(days[cur]
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&opened!=now())start()});
 start();
 // значок на экране «Домой» держит старую страницу в памяти: при открытии сверяемся с сайтом и обновляемся
-const VERSION='d983ec3a62';
+const VERSION='619cbc2982';
 const update=async()=>{try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=t.match(/const VERSION='(\w+)'/)?.[1];
 if(!v||v==VERSION||sessionStorage.getItem('updated')==v||scr=='what'||$('dlg').open)return;sessionStorage.setItem('updated',v);location.reload()}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
