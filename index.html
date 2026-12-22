@@ -54,8 +54,8 @@ nav button{width:44px;height:44px;display:grid;place-items:center}nav button:dis
 .tabs button{min-height:52px;color:var(--soft);font-weight:500}.tabs [aria-current]{color:var(--wine);font-weight:600}
 #cal,#stats{padding-bottom:24px}#cal .tabs,#stats .tabs{margin-top:auto}#cal #day{margin-bottom:24px}
 #stats h1{font-size:28px;line-height:44px}
-#per{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:12px 0 24px;padding:4px;border-radius:16px;border:1px solid var(--line)}
-#per button{border-radius:12px;font-size:16px}#per [aria-pressed=true]{background:var(--wine);color:#fff;font-weight:600}
+#per{display:flex;gap:2px;margin:12px 0 10px;padding:4px;border-radius:16px;border:1px solid var(--line)}
+#per button{flex:1 1 auto;border-radius:12px;font-size:15px;padding:0 6px;white-space:nowrap}#when{margin:0 0 20px}#per [aria-pressed=true]{background:var(--wine);color:#fff;font-weight:600}
 #sum{display:flex;align-items:center;gap:14px;margin:0}#sum b{font-size:72px;line-height:1;font-weight:600;letter-spacing:-.03em}#sum span{font-size:19px;font-weight:600;line-height:1.25}#sum small{display:block;font-size:15px;font-weight:400;color:var(--soft)}
 #share{display:flex;gap:2px;height:14px;margin:16px 0 8px}#share i{border-radius:4px;min-width:4px}
 .two{display:flex;justify-content:space-between;margin:0;font-size:15px;color:var(--soft)}
@@ -76,8 +76,8 @@ h2{font-size:20px;line-height:1.2;font-weight:600;margin:36px 0 4px}.cap{margin:
 <div class="g" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class="g" id="grid"></div>
 <div id="key"><span id="k1">пили</span><span><b class="dot"></b>не пили</span></div>
 <div id="day"><p><span id="dd"></span><b id="dw"></b></p><button id="edit"></button></div><p id="err" role="alert" hidden>Не удалось сохранить отметки на этом устройстве.</p><div class="tabs"><button aria-current="page">Календарь</button><button id="toStats">Статистика</button></div></section>
-<section id="stats" hidden><h1 tabindex="-1">Статистика</h1><div id="per" role="group" aria-label="Период"><button data-p="m">Месяц</button><button data-p="y">Год</button><button data-p="a">Всё время</button></div>
-<div id="data"><p id="sum"></p><div id="share" aria-hidden="true"></div><p class="two" id="two"></p>
+<section id="stats" hidden><h1 tabindex="-1">Статистика</h1><div id="per" role="group" aria-label="Период"><button data-p="w">Неделя</button><button data-p="m">Месяц</button><button data-p="y">Год</button><button data-p="a">Всё время</button></div>
+<p class="cap" id="when"></p><div id="data"><p id="sum"></p><div id="share" aria-hidden="true"></div><p class="two" id="two"></p>
 <div id="drank"><h2>Что пили чаще</h2><p class="cap">Сколько дней пили каждый напиток</p><ul class="chart hb" id="top"></ul>
 <h2>По дням недели</h2><p class="cap">Сколько дней пили</p><ul class="chart vb" id="week"></ul>
 <div id="mbox"><h2>По месяцам</h2><p class="cap" id="mcap"></p><ul class="chart vb" id="mons"></ul></div>
@@ -117,8 +117,9 @@ $('dd').textContent=human(cur);$('dw').textContent=v?(v.length?v.join(', '):'Н�
 const pl=(n,a,b,c)=>n%10==1&&n%100!=11?a:n%10>1&&n%10<5&&(n%100<10||n%100>20)?b:c,dn=n=>n+' '+pl(n,'день','дня','дней');
 const cols=(id,L)=>{const mx=Math.max(1,...L.map(x=>x[1]));$(id).innerHTML=L.map(([n,c,full])=>`<li aria-label="${full}: ${dn(c)}">${c?`<b>${c}</b><i style="height:${c/mx*105}px"></i>`:''}<span>${n}</span></li>`).join('')};
 function stats(){
-const t=now(),pre=per=='m'?t.slice(0,7):per=='y'?t.slice(0,4):'',all=Object.keys(days).filter(q=>q.startsWith(pre)&&q<=t).sort(),dr=all.filter(q=>days[q].length),n=dr.length,no=all.length-n;
+const t=now(),d0=parse(t),mo=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-(d0.getDay()+6)%7),su=new Date(mo.getFullYear(),mo.getMonth(),mo.getDate()+6),from={w:key(mo),m:t.slice(0,7),y:t.slice(0,4),a:''}[per],all=Object.keys(days).filter(q=>q>=from&&q<=t).sort(),dr=all.filter(q=>days[q].length),n=dr.length,no=all.length-n;
 for(const b of $('per').children)b.setAttribute('aria-pressed',b.dataset.p==per);
+$('when').textContent={w:(mo.getMonth()==su.getMonth()?mo.getDate():human(key(mo)))+' – '+human(key(su)),m:M[d0.getMonth()]+' '+d0.getFullYear(),y:d0.getFullYear()+' год',a:all.length?'С '+human(all[0])+' '+all[0].slice(0,4):''}[per];
 $('data').hidden=!all.length;$('none').hidden=!!all.length;$('drank').hidden=!n;if(!all.length)return;
 $('sum').innerHTML=`<b>${n}</b><span>${pl(n,'день','дня','дней')}, когда пили<small>из ${all.length} ${pl(all.length,'отмеченного','отмеченных','отмеченных')}</small></span>`;
 $('share').innerHTML=(n?`<i style="flex:${n};background:var(--wine)"></i>`:'')+(no?`<i style="flex:${no};background:var(--dry)"></i>`:'');
@@ -128,7 +129,7 @@ const c=DRINKS.map(d=>[d,dr.filter(q=>days[q].includes(d)).length]).filter(x=>x[
 $('top').innerHTML=c.map(([d,k])=>`<li aria-label="${d}: ${dn(k)}"><span>${d}</span><div><i style="width:calc((100% - 36px)*${k/c[0][1]})"></i><b>${k}</b></div></li>`).join('');
 const w=[0,0,0,0,0,0,0];for(const q of dr)w[(parse(q).getDay()+6)%7]++;
 cols('week',['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((x,i)=>[x,w[i],['понедельник','вторник','среда','четверг','пятница','суббота','воскресенье'][i]]));
-$('mbox').hidden=per=='m';if(per!='m'){const d=parse(t),a=[];for(let i=0;i<12;i++){const x=per=='y'?new Date(d.getFullYear(),i,1):new Date(d.getFullYear(),d.getMonth()-11+i,1),k=key(x).slice(0,7);a.push([M[x.getMonth()].slice(0,3).toLowerCase(),dr.filter(q=>q.startsWith(k)).length,M[x.getMonth()]+' '+x.getFullYear()])}cols('mons',a);$('mcap').textContent=per=='y'?'Сколько дней пили, '+d.getFullYear()+' год':'Сколько дней пили, последние 12 месяцев'}
+const wide=per=='y'||per=='a';$('mbox').hidden=!wide;if(wide){const d=parse(t),a=[];for(let i=0;i<12;i++){const x=per=='y'?new Date(d.getFullYear(),i,1):new Date(d.getFullYear(),d.getMonth()-11+i,1),k=key(x).slice(0,7);a.push([M[x.getMonth()].slice(0,3).toLowerCase(),dr.filter(q=>q.startsWith(k)).length,M[x.getMonth()]+' '+x.getFullYear()])}cols('mons',a);$('mcap').textContent=per=='y'?'Сколько дней пили, '+d.getFullYear()+' год':'Сколько дней пили, последние 12 месяцев'}
 const l=dr[n-1];$('last').textContent=human(l)+(l.slice(0,4)==t.slice(0,4)?'':' '+l.slice(0,4))+': '+days[l].join(', ')}
 $('per').onclick=e=>{const b=e.target.closest('button');if(b){per=b.dataset.p;draw()}};$('toStats').onclick=()=>show('stats');$('toCal2').onclick=()=>show('cal');
 $('k1').insertAdjacentHTML('afterbegin',icon(['Вино']));
