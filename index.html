@@ -74,6 +74,7 @@ body::before{content:"";position:fixed;inset:0;background:linear-gradient(#2c126
 #what h1{font-size:34px}#list{margin:14px 0 18px}#list button{background:#23104a}
 nav{margin-bottom:8px}#grid button{height:58px}
 .vb i{background:linear-gradient(#ff5fb0,#ff9d5c)}.hb i,#share i:first-child{background:linear-gradient(90deg,#ff5fb0,#ff9d5c)}
+#reset{margin:0 0 20px;font-size:16px}dialog{width:calc(100% - 40px);max-width:380px;border:1px solid var(--line);border-radius:24px;padding:24px 20px;background:#23104a;color:var(--ink)}dialog::backdrop{background:#0b041cc0}dialog h2{margin:0 0 8px;font-size:22px}dialog p{margin:0 0 12px;color:var(--soft)}dialog .big{min-height:60px;font-size:18px}
 #err{color:var(--wine);font-size:15px}
 </style></head><body data-s="ask">
 <section id="ask"><div class="mid"><p class="date" id="d1"></p><h1 id="q" tabindex="-1"></h1><p id="was" hidden></p><button class="big fill" id="yes">Да</button><button class="big" id="no">Нет</button></div><button class="quiet" id="toCal">Открыть календарь</button></section>
@@ -88,7 +89,8 @@ nav{margin-bottom:8px}#grid button{height:58px}
 <h2>По дням недели</h2><p class="cap">Сколько дней пили</p><ul class="chart vb" id="week"></ul>
 <div id="mbox"><h2>По месяцам</h2><p class="cap" id="mcap"></p><ul class="chart vb" id="mons"></ul></div>
 <div id="lbox"><h2>Последний раз</h2><p id="last"></p></div></div></div>
-<p id="none">За этот период отметок пока нет.</p><div class="tabs"><button id="toCal2">Календарь</button><button aria-current="page">Статистика</button></div></section>
+<p id="none">За этот период отметок пока нет.</p><button class="quiet" id="reset">Сбросить статистику</button><div class="tabs"><button id="toCal2">Календарь</button><button aria-current="page">Статистика</button></div></section>
+<dialog id="dlg" aria-labelledby="dh"><h2 id="dh">Сбросить статистику?</h2><p id="dp"></p><button class="big" id="keep">Отмена</button><button class="big fill" id="wipe">Удалить все отметки</button></dialog>
 <script>{
 const DRINKS=['Пиво','Эль','Виски','Вино','Шампанское','Водка','Коньяк','Джин','Ром','Текила','Коктейль','Другое'];
 // иконка дня, когда пили
@@ -116,6 +118,7 @@ const cols=(id,L)=>{const mx=Math.max(1,...L.map(x=>x[1]));$(id).innerHTML=L.map
 function stats(){
 const t=now(),d0=parse(at),mo=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-(d0.getDay()+6)%7),su=new Date(mo.getFullYear(),mo.getMonth(),mo.getDate()+6),[from,to]={w:[key(mo),key(su)],m:[at.slice(0,7)+'-01',at.slice(0,7)+'-31'],y:[at.slice(0,4)+'-01-01',at.slice(0,4)+'-12-31'],a:['',t]}[per],fresh=to>=t,all=Object.keys(days).filter(q=>q>=from&&q<=to&&q<=t).sort(),dr=all.filter(q=>days[q].length),n=dr.length,no=all.length-n;
 for(const b of $('per').children)b.setAttribute('aria-pressed',b.dataset.p==per);
+$('reset').hidden=!Object.keys(days).length;
 $('when').textContent={w:(mo.getMonth()==su.getMonth()?mo.getDate():human(key(mo)))+' – '+human(key(su))+(su.getFullYear()==parse(t).getFullYear()||fresh?'':' '+su.getFullYear()),m:M[d0.getMonth()]+' '+d0.getFullYear(),y:d0.getFullYear()+' год',a:all.length?'С '+human(all[0])+' '+all[0].slice(0,4):''}[per];
 $('pp').hidden=$('pn').hidden=per=='a';$('pn').disabled=fresh;$('lbox').hidden=!fresh;
 $('data').hidden=!all.length;$('none').hidden=!!all.length;$('drank').hidden=!n;if(!all.length)return;
@@ -129,6 +132,9 @@ const w=[0,0,0,0,0,0,0];for(const q of dr)w[(parse(q).getDay()+6)%7]++;
 cols('week',['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((x,i)=>[x,w[i],['понедельник','вторник','среда','четверг','пятница','суббота','воскресенье'][i]]));
 const wide=per=='y'||per=='a';$('mbox').hidden=!wide;if(wide){const d=per=='y'?d0:parse(t),a=[];for(let i=0;i<12;i++){const x=per=='y'?new Date(d.getFullYear(),i,1):new Date(d.getFullYear(),d.getMonth()-11+i,1),k=key(x).slice(0,7);a.push([M[x.getMonth()].slice(0,3).toLowerCase(),dr.filter(q=>q.startsWith(k)).length,M[x.getMonth()]+' '+x.getFullYear()])}cols('mons',a);$('mcap').textContent=per=='y'?'Сколько дней пили, '+d.getFullYear()+' год':'Сколько дней пили, последние 12 месяцев'}
 const l=dr[n-1];$('last').textContent=human(l)+(l.slice(0,4)==t.slice(0,4)?'':' '+l.slice(0,4))+': '+days[l].join(', ')}
+$('reset').onclick=()=>{$('dp').textContent=`Удалятся все отметки в календаре за всё время: ${dn(Object.keys(days).length)}. Вернуть их не получится.`;$('dlg').showModal()};
+$('keep').onclick=()=>$('dlg').close();
+$('wipe').onclick=()=>{days={};try{localStorage.removeItem(KEY)}catch(e){$('err').hidden=false}at=now();$('dlg').close();show('stats')};
 $('per').onclick=e=>{const b=e.target.closest('button');if(b){per=b.dataset.p;at=now();draw()}};$('toStats').onclick=()=>show('stats');$('toCal2').onclick=()=>show('cal');
 $('k1').insertAdjacentHTML('afterbegin',ICON);
 $('list').innerHTML=DRINKS.map((d,i)=>`<button id="b${i}">${d}</button>`).join('');
