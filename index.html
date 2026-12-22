@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>АлкоКалендарь</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Минималистичный календарь: пили или нет, и что именно.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#140a0e" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="АлкоКалендарь">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#140a0e);--ink:light-dark(#1d1216,#f7edf0);--soft:light-dark(#6d5f64,#b3a0a7);--line:light-dark(#ddd3d6,#46333a);--wine:light-dark(#8c1238,#d43a68);--dry:light-dark(#cfeaf7,#1f4a5f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Golos Text",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button{-webkit-appearance:none;appearance:none;font:inherit;color:inherit;background:none;border:0;margin:0;padding:0;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--wine);outline-offset:3px}h1:focus{outline:0}
+[hidden]{display:none!important}
+section{min-height:100%;max-width:460px;margin:auto;padding:24px 20px;display:flex;flex-direction:column}
+h1{font-size:40px;line-height:1.08;font-weight:600;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.date{color:var(--soft);margin:0 0 8px}
+.mid{margin-block:auto}
+.big{display:block;width:100%;min-height:72px;border-radius:20px;font-size:22px;font-weight:600;margin-top:12px;border:2px solid var(--line)}
+.fill{background:var(--wine);border-color:var(--wine);color:#fff}
+.fill:disabled{opacity:.35;cursor:default}
+#ask h1{margin-bottom:32px}
+.quiet{color:var(--soft);align-self:center;padding:0 16px}
+#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:24px 0}
+#list button{min-height:56px;border:2px solid var(--line);border-radius:16px;font-weight:500}
+#list [aria-pressed=true]{background:var(--wine);border-color:var(--wine);color:#fff}
+#what .big{margin-top:auto}#what .quiet{margin-top:8px}
+nav{display:flex;align-items:center;margin-bottom:20px}
+nav h1{flex:1;font-size:28px}
+nav button{width:44px;height:44px;display:grid;place-items:center}nav button:disabled{opacity:.25}
+.g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+.g>span{color:var(--soft);font-size:14px;padding-bottom:6px}
+#grid button{display:grid;place-items:center;height:50px}
+#grid i{font-style:normal;display:block;width:40px;height:40px;line-height:40px;border-radius:20px}
+#grid .no{background:var(--dry)}#grid .yes{background:var(--wine);color:#fff}
+#grid .now{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+#grid :disabled{color:var(--soft);opacity:.55;cursor:default}
+#key{display:flex;gap:24px;margin:18px 0 0;color:var(--soft);font-size:15px}
+#key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:6px;margin-right:8px;background:var(--wine)}#key .n::before{background:var(--dry)}
+#day{border-top:1px solid var(--line);margin-top:20px;padding-top:16px;display:flex;gap:16px;align-items:center;justify-content:space-between}
+#day p{margin:0}#day b{display:block;font-weight:600;overflow-wrap:anywhere}#day span{color:var(--soft);font-size:15px}
+#edit{flex:none;font-weight:600;color:var(--wine)}
+#err{color:var(--wine);font-size:15px}
+</style></head><body>
+<section id="ask"><div class="mid"><p class="date" id="d1"></p><h1 id="q" tabindex="-1"></h1><button class="big fill" id="yes">Да</button><button class="big" id="no">Нет</button></div><button class="quiet" id="toCal">Открыть календарь</button></section>
+<section id="what" hidden><p class="date" id="d2"></p><h1 tabindex="-1">Что пили?</h1><div id="list" role="group" aria-label="Напитки, можно выбрать несколько"></div><button class="big fill" id="done">Готово</button><button class="quiet" id="back">Назад</button></section>
+<section id="cal" hidden><nav><h1 id="mon" tabindex="-1" aria-live="polite"></h1><button id="prev" aria-label="Предыдущий месяц"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.500"><path d="M14 4 7 11l7 7"/></svg></button><button id="next" aria-label="Следующий месяц"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.500"><path d="m8 4 7 7-7 7"/></svg></button></nav>
+<div class="g" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class="g" id="grid"></div>
+<p id="key"><span>пили</span><span class="n">не пили</span></p>
+<div id="day"><p><span id="dd"></span><b id="dw"></b></p><button id="edit"></button></div><p id="err" role="alert" hidden>Не удалось сохранить отметки на этом устройстве.</p></section>
+<script>{
+const DRINKS=['Пиво','Эль','Виски','Вино','Шампанское','Водка','Коньяк','Джин','Ром','Текила','Коктейль','Другое'];
+const M=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],MG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+// days: {"2026-12-22": []} значит не пили, ["Пиво","Эль"] значит пили
+const KEY='alcocalendar',$=i=>document.getElementById(i),p2=x=>String(x).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)},now=()=>key(new Date());
+const human=s=>{const d=parse(s);return d.getDate()+' '+MG[d.getMonth()]};
+let days={};try{const o=JSON.parse(localStorage.getItem(KEY));for(const q in o)if(Array.isArray(o[q]))days[q]=o[q].filter(x=>DRINKS.includes(x))}catch(e){}
+let scr='ask',cur=now(),sel=[],view,opened=now();
+const month=s=>{const d=parse(s);view=new Date(d.getFullYear(),d.getMonth(),1)};
+function show(s,focus=true){scr=s;for(const x of['ask','what','cal'])$(x).hidden=x!=s;draw();scrollTo(0,0);if(focus)$(s).querySelector('h1').focus({preventScroll:true})}
+function set(v){days[cur]=v;try{localStorage.setItem(KEY,JSON.stringify(days))}catch(e){$('err').hidden=false}month(cur);show('cal')}
+function draw(){
+const t=now(),v=days[cur];
+$('d1').textContent=$('d2').textContent=(cur==t?'Сегодня, ':'')+human(cur);$('q').textContent=cur==t?'Вы сегодня пили?':'Вы пили в этот день?';
+for(const b of $('list').children)b.setAttribute('aria-pressed',sel.includes(b.textContent));$('done').disabled=!sel.length;
+const y=view.getFullYear(),m=view.getMonth(),len=new Date(y,m+1,0).getDate();$('mon').textContent=M[m]+' '+y;$('next').disabled=t.startsWith(y+'-'+p2(m+1));
+let h='';for(let i=1;i<=len;i++){const d=new Date(y,m,i),q=key(d),e=days[q];h+=`<button data-d="${q}" ${q>t?'disabled':''} ${i==1?`style="grid-column:${(d.getDay()+6)%7+1}"`:''} aria-label="${i} ${MG[m]}, ${e?(e.length?'пили: '+e.join(', '):'не пили'):'не отмечено'}"><i class="${e?(e.length?'yes':'no'):''} ${q==t?'now':''}">${i}</i></button>`}
+$('grid').innerHTML=h;
+$('dd').textContent=human(cur);$('dw').textContent=v?(v.length?v.join(', '):'Не пили'):'Не отмечено';$('edit').textContent=v?'Изменить':'Отметить'}
+$('list').innerHTML=DRINKS.map((d,i)=>`<button id="b${i}">${d}</button>`).join('');
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.textContent;sel=DRINKS.filter(x=>x==d?!sel.includes(x):sel.includes(x));draw()};
+$('yes').onclick=()=>{sel=[...(days[cur]||[])];show('what')};$('no').onclick=()=>set([]);$('done').onclick=()=>set(sel);$('back').onclick=()=>show('ask');
+$('toCal').onclick=()=>{month(cur);show('cal')};$('edit').onclick=()=>show('ask');
+$('grid').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;cur=b.dataset.d;if(days[cur])draw();else show('ask')};
+const move=n=>{view=new Date(view.getFullYear(),view.getMonth()+n,1);draw()};$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+const start=()=>{cur=opened=now();sel=[];month(cur);show(days[cur]?'cal':'ask',false)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&opened!=now())start()});
+start();
+}</script></body></html>
